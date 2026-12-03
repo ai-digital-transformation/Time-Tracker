@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#9A7B3A">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="R&D Tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Pinnacle R&D Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout idea: Pinnacle ERP look on a phone. Thin top bar, outlined groups with floating caps labels, bottom tab bar, bottom-sheet editor. */
+:root{
+  --gold:#9A7B3A; --gold-deep:#7C6029; --gold-soft:#F6F0E2;
+  --ink:#1F2933; --muted:#6B7280; --line:#E4E6EA; --panel:#F8F9FA; --bg:#FFFFFF;
+  --red:#B42318; --red-soft:#FDECEA; --green:#166534; --green-soft:#E7F5EC;
+  --t-course:#A15C07; --t-course-bg:#FDF0DC;
+  --t-flow:#1D4ED8; --t-flow-bg:#E8EFFE;
+  --t-sust:#15803D; --t-sust-bg:#E3F4E8;
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font:400 14px/1.45 var(--font);-webkit-text-size-adjust:100%}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column;max-width:720px;margin:0 auto;position:relative}
+.top{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;border-bottom:1px solid var(--line);background:var(--bg)}
+.logo{height:30px;width:auto;flex:none;object-fit:contain}
+.brand{min-width:0;flex:1}
+.brand b{display:block;font-size:15px;font-weight:700;letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand span{display:block;font-size:11px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.who{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:999px;padding:4px 10px 4px 4px;background:var(--panel)}
+.who .av{width:26px;height:26px;font-size:11px}
+.who span{font-size:12px;font-weight:500;max-width:92px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.av{width:36px;height:36px;border-radius:50%;background:var(--gold-soft);color:var(--gold-deep);display:grid;place-items:center;font-weight:700;font-size:13px;border:1px solid #E6D9B8;flex:none}
+#view{flex:1;overflow-y:auto;padding:16px 16px 100px;-webkit-overflow-scrolling:touch}
+.tabs{position:absolute;left:0;right:0;bottom:0;display:flex;border-top:1px solid var(--line);background:var(--bg);padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 4px;border-radius:10px;font-size:11px;font-weight:500;color:var(--muted)}
+.tab svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.tab[aria-current=page]{color:var(--gold-deep);background:var(--gold-soft)}
+h1{font-size:20px;font-weight:700;letter-spacing:.005em}
+.caps{font-size:12px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--ink)}
+.banner{height:96px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(180deg,#FBF8F1,#fff);overflow:hidden;position:relative}
+.banner svg{position:absolute;inset:0;width:100%;height:100%}
+.profile{display:flex;gap:12px;align-items:center;margin:-26px 14px 0;position:relative}
+.profile .av{width:56px;height:56px;font-size:19px;border:3px solid #fff;box-shadow:0 0 0 1px #E6D9B8}
+.profile div b{display:block;font-size:16px}
+.profile div span{font-size:12px;color:var(--muted)}
+.profile div{padding-top:22px}
+.group{position:relative;border:1px solid var(--line);border-radius:14px;padding:18px 14px 14px;background:var(--panel);margin-top:22px}
+.group>.lbl{position:absolute;top:-9px;left:14px;background:var(--bg);padding:0 8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);font-weight:500}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}
+.stat{position:relative;border:1px solid var(--line);border-radius:12px;padding:16px 10px 10px;background:var(--bg);text-align:center}
+.stat .lbl{position:absolute;top:-8px;left:50%;transform:translateX(-50%);background:var(--bg);padding:0 6px;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+.stat b{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat.bad b{color:var(--red)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;margin-top:18px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:12px;font-weight:500;background:var(--bg);color:var(--muted)}
+.chip[aria-pressed=true]{background:var(--gold);border-color:var(--gold);color:#fff}
+.list{display:flex;flex-direction:column;gap:10px;margin-top:14px}
+.card{display:block;width:100%;text-align:left;border:1px solid var(--line);border-left-width:4px;border-radius:12px;padding:12px 12px 12px 14px;background:var(--bg)}
+.card:active{background:var(--panel)}
+.card.t-course{border-left-color:var(--t-course)}.card.t-flow{border-left-color:var(--t-flow)}.card.t-sust{border-left-color:var(--t-sust)}
+.card.st-prog{background:#FBF7EC}.card.st-done{background:#EFF8F2}.card.st-block{background:#FDF2F0}
+.card.st-not{background:#F7F8FA}.card.st-term{background:#EEF0F3}.card.st-cust{background:#F5F0FC}.card.st-idea{background:#FFF9E8}
+.card.late{background:#FCE9E6}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.spread{justify-content:space-between}
+.card h3{font-size:14px;font-weight:600;line-height:1.35;margin-bottom:6px}
+.card p{font-size:12.5px;color:#374151;margin-top:6px}
+.card p small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:1px}
+.pill{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 9px;font-size:11px;font-weight:600;white-space:nowrap}
+.p-course{background:var(--t-course-bg);color:var(--t-course)}
+.p-flow{background:var(--t-flow-bg);color:var(--t-flow)}
+.p-sust{background:var(--t-sust-bg);color:var(--t-sust)}
+.s-not{background:#EEF0F3;color:#4B5563}
+.s-prog{background:var(--gold-soft);color:var(--gold-deep)}
+.s-block{background:var(--red-soft);color:var(--red)}
+.s-term{background:#E5E7EB;color:#374151}
+.s-idea{background:#FFF4D6;color:#8A5A00}
+.s-cust{background:#EDE7F6;color:#5B3FA0}
+.gear{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;background:var(--panel);color:var(--muted);flex:none}
+.bell{position:relative}
+.bell[hidden]{display:none}
+.badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;border-radius:9px;background:var(--red);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;padding:0 4px;border:2px solid #fff}
+.badge[hidden]{display:none}
+.gear svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{display:inline-flex;align-items:center;gap:4px}
+.tag button{color:inherit;font-weight:700;line-height:1;padding:0 2px}
+.addrow{display:flex;gap:8px;margin-bottom:6px}
+.addrow input{flex:1;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.s-done{background:var(--green-soft);color:var(--green)}
+.due{font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.due.late{color:var(--red);font-weight:600}
+.fab{position:absolute;right:16px;bottom:calc(76px + env(safe-area-inset-bottom));background:var(--gold);color:#fff;border-radius:999px;padding:12px 18px;font-weight:600;box-shadow:0 6px 18px rgba(124,96,41,.35);display:flex;gap:6px;align-items:center;z-index:5}
+.btn{border-radius:10px;padding:11px 16px;font-weight:600;border:1px solid var(--line);background:var(--bg)}
+.btn.primary{background:var(--gold);border-color:var(--gold);color:#fff}
+.btn.danger{color:var(--red);border-color:#F3C6C1}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:22px;text-align:center;color:var(--muted);margin-top:14px}
+.person{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
+.person .grow{flex:1;min-width:0}
+.person b{display:block;font-size:14px}
+.person small{color:var(--muted);font-size:12px}
+.bar{display:flex;height:6px;border-radius:3px;overflow:hidden;background:#EEF0F3;margin-top:8px}
+.bar i{display:block;height:100%}
+.back{display:inline-flex;align-items:center;gap:4px;color:var(--gold-deep);font-weight:600;margin-bottom:12px;padding:4px 0}
+.feed{display:flex;flex-direction:column}
+.feed .item{padding:10px 0;border-top:1px solid var(--line)}
+.feed .item:first-child{border-top:0;padding-top:0}
+.feed .item b{font-size:13px}
+.feed .item span{display:block;font-size:12.5px;color:#374151}
+.feed .item small{font-size:11px;color:var(--muted)}
+.search{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--panel);margin-top:14px}
+.dept-h{margin:20px 0 8px;display:flex;align-items:center;gap:8px}
+.dept-h span{font-size:11px;color:var(--muted)}
+.todo{display:flex;gap:10px;align-items:flex-start}
+.todo .card{flex:1;min-width:0}
+.chk{flex:none;width:26px;height:26px;margin-top:12px;border-radius:50%;border:2px solid #C9CDD3;background:var(--bg);display:grid;place-items:center;color:#fff}
+.chk:hover{border-color:var(--gold)}
+.chk svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.blk{background:var(--red-soft);color:var(--red);border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12.5px}
+.blk small{display:block;font-size:10px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;margin-bottom:1px}
+.daynav{display:flex;align-items:center;gap:8px;margin-top:14px}
+.daynav .lab{flex:1;text-align:center;font-weight:600}
+.daynav button.sq{width:38px;height:38px;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;background:var(--bg)}
+.sec-h{margin:22px 0 8px;display:flex;align-items:center;gap:8px}
+.sec-h span:last-child{font-size:11px;color:var(--muted)}
+.entry{display:block;width:100%;text-align:left;padding:10px 0;border-top:1px solid var(--line)}
+.entry:first-of-type{border-top:0}
+.entry .who-l{font-size:12px;font-weight:700;color:var(--gold-deep)}
+.entry .txt{font-size:13.5px;margin-top:2px;white-space:pre-wrap}
+.entry .meta{font-size:11.5px;color:var(--muted);margin-top:2px}
+.bn-grid{stroke:#ECE7DA;stroke-width:1;vector-effect:non-scaling-stroke}
+.bn-area{fill:var(--green-soft);opacity:.9}
+.bn-line{fill:none;stroke:var(--green);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.bn-act{fill:none;stroke:var(--gold);stroke-width:1.6;stroke-dasharray:4 3;vector-effect:non-scaling-stroke}
+.bn-cap,.bn-kp,.bn-d0,.bn-d1{position:absolute;font-size:10px;color:var(--muted)}
+.bn-cap{top:8px;left:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;display:flex;align-items:center;gap:5px}
+.bn-cap i{width:10px;height:3px;border-radius:2px;display:inline-block;margin-left:6px}
+.bn-k1{background:var(--green)}.bn-k2{background:var(--gold)}
+.bn-kp{top:23px;right:12px;font-size:11px;color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.bn-d0{bottom:4px;left:17%}.bn-d1{bottom:4px;right:12px}
+.banner{height:104px}
+.chart{margin-top:14px}
+.chart-t{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:500;margin-bottom:2px}
+.chart svg{display:block;width:100%;height:auto}
+.ch-grid{stroke:var(--line);stroke-width:1}
+.ch-txt{fill:var(--muted);font-size:9px;font-variant-numeric:tabular-nums}
+.ch-val{fill:var(--green);font-size:10px;font-weight:700}
+.ch-line{fill:none;stroke:var(--green);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.ch-area{fill:var(--green-soft);opacity:.85}
+.ch-dot{fill:var(--green);stroke:#fff;stroke-width:2}
+.ch-bar{fill:var(--gold)}
+.org-root{display:flex;align-items:center;gap:12px;border:1px solid #E6D9B8;background:var(--gold-soft);border-radius:12px;padding:12px;margin-top:14px}
+.org-root b{display:block}
+.org-tree{margin-left:24px;border-left:2px solid #E6D9B8;padding-top:14px}
+.org-branch{position:relative;padding-left:18px;margin-bottom:16px}
+.org-branch::before{content:'';position:absolute;left:0;top:26px;width:18px;border-top:2px solid #E6D9B8}
+.login{position:fixed;inset:0;background:var(--bg);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;overflow:auto}
+.login .box{width:100%;max-width:380px;border:1px solid var(--line);border-radius:16px;padding:24px 20px;background:var(--panel)}
+.login .logo{height:44px;display:block;margin:0 auto 10px}
+.login h1{text-align:center;font-size:18px}
+.login p.sub{text-align:center;color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin:2px 0 18px}
+.login .err{color:var(--red);font-size:13px;margin:0 0 10px;min-height:18px}
+.overlay{position:fixed;inset:0;background:rgba(17,24,39,.45);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.sheet{width:100%;max-width:720px;max-height:92%;overflow-y:auto;background:var(--bg);border-radius:18px 18px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom))}
+.sheet h2{font-size:16px;margin-bottom:12px}
+.grab{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 12px}
+.f{display:block;margin-bottom:12px}
+.f>span{display:block;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-bottom:4px;font-weight:500}
+.f input,.f select,.f textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--bg);min-height:42px}
+.f textarea{min-height:76px;resize:vertical}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.actions{display:flex;gap:10px;margin-top:6px}
+.actions .btn{flex:1}
+.hint{font-size:11.5px;color:var(--muted);margin:-6px 0 12px}
+.calc{border:1px solid var(--line);border-radius:10px;background:var(--gold-soft);padding:10px 12px;margin-bottom:12px;font-size:13px}
+.note{border:1px solid #F1DFA9;background:#FFF8E1;color:#6B4E00;border-radius:10px;padding:10px 12px;font-size:12.5px;margin-bottom:12px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#111827;color:#fff;padding:9px 14px;border-radius:10px;font-size:13px;z-index:40;max-width:90%}
+.who-list{display:flex;flex-direction:column;gap:8px}
+.who-list button{display:flex;gap:12px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left}
+.who-list button[aria-pressed=true]{border-color:var(--gold);background:var(--gold-soft)}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .2s ease-out}@keyframes up{from{transform:translateY(30px);opacity:.6}to{transform:none;opacity:1}}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <img class="logo" alt="Pinnacle" src="data:image/png;base64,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" width="16" height="30">
+    <div class="brand"><b>R&amp;D Time Tracker</b><span>AI &amp; Digital Transformation</span></div>
+    <button class="gear bell" id="bellBtn" aria-label="Notifications" hidden><svg viewBox="0 0 24 24"><path d="M6 9a6 6 0 0 1 12 0c0 6 2.5 7.5 2.5 7.5h-17S6 15 6 9z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="badge" id="bellN" hidden></span></button>
+    <button class="gear" id="gearBtn" aria-label="Edit status lists"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="who" id="whoBtn" aria-label="Change who you are"><span class="av" id="whoAv">?</span><span id="whoName">Choose</span></button>
+  </header>
+  <main id="view"></main>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <div id="fabSlot"></div>
+</div>
+<div id="layer"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+'use strict';
+/* ---------- constants ---------- */
+const STANDALONE=true;
+const MANAGER='Dr. Maha Fawzy';
+const TEAM=['Dina Mohamed','Eslam Gamal','Hager Nagy','Omar Othman','Usama Khalil'];
+const SUST_OK=['Dina Mohamed','Eslam Gamal'];
+const TYPES=['Course Preparation','Workflow','Sustainability Task'];
+const TCLS={'Course Preparation':'course','Workflow':'flow','Sustainability Task':'sust'};
+const STAT_BASE=['Not started','In progress','Blocked','Done','Terminated'];
+const WSTAT_BASE=['Developed','Developed · UI pending','Beta developed','In progress','Blocked','Planned','Awaiting details','New idea','Terminated'];
+let STAT=STAT_BASE.slice(), WSTAT=WSTAT_BASE.slice();
+const SCLS={'Not started':'not','In progress':'prog','Blocked':'block','Done':'done','Terminated':'term'};
+const WCLS={'In progress':'prog','Blocked':'block','Planned':'not','Awaiting details':'not','New idea':'idea','Terminated':'term','Developed':'done','Developed · UI pending':'done','Beta developed':'done'};
+const DEPTS=['Architecture','Structure','MEP','Interior Design','Landscape','Sustainability','General','To confirm','Managerial'];
+const BEN=['Structure','Technical','Design','Landscape','All'];
+const MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+/* ---------- state ---------- */
+const S={who:null,tab:'tasks',day:null,tw:null,detail:null,tasks:[],wfs:[],tfilter:'All',activity:[],tm:'overview',seen:'',pw:null,pp:'7',logs:[],wf:'All',dept:'All',q:'',loaded:{tasks:false,wfs:false,logs:false,activity:false},db:null,connected:null};
+try{S.seen=localStorage.getItem('pin-seen')||''}catch(e){}
+let db=null;
+
+/* ---------- helpers ---------- */
+function h(tag,props,...kids){
+  const e=document.createElement(tag);
+  for(const k in (props||{})){const v=props[k];
+    if(k==='class')e.className=v;else if(k==='text')e.textContent=v;
+    else if(k.startsWith('on'))e.addEventListener(k.slice(2),v);
+    else if(v!==false&&v!=null)e.setAttribute(k,v===true?'':v);}
+  for(const c of kids.flat()){if(c==null||c===false)continue;e.append(c.nodeType?c:document.createTextNode(c));}
+  return e;
+}
+function icon(svg){const s=document.createElement('span');s.innerHTML=svg;return s.firstChild}
+const ICONS={
+  tasks:'<svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11"/><path d="M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg>',
+  team:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.4 2.7-5.5 6-5.5s6 2.1 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17 14.6c2.4.2 4 1.8 4 4.4"/></svg>',
+  today:'<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4M9.5 15l2 2 3.5-4"/></svg>',
+  progress:'<svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+  flow:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="7" height="6" rx="1.5"/><rect x="14" y="14" width="7" height="6" rx="1.5"/><path d="M6.5 10v4a2 2 0 0 0 2 2H14"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  back:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>'
+};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{if(!s)return null;const p=String(s).split('-').map(Number);return p.length===3&&p[0]?new Date(p[0],p[1]-1,p[2]):null};
+const fmt=s=>{const d=parse(s);return d?d.getDate()+' '+MONTHS[d.getMonth()]+' '+d.getFullYear():'-'};
+const initials=n=>n.replace(/^Dr\.\s*/,'').split(/\s+/).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const isManager=()=>S.who===MANAGER;
+const canAll=()=>isManager()||S.role==='admin'||(!STANDALONE&&S.who==='Dina Mohamed');
+const isClosed=t=>t.status==='Done'||t.status==='Terminated';
+function daysTo(t){const d=parse(t.due);return d?Math.round((d-today())/864e5):null}
+function isLate(t){const n=daysTo(t);return n!==null&&n<0&&!isClosed(t)}
+function toast(msg){const t=h('div',{class:'toast',role:'status',text:msg});document.body.append(t);setTimeout(()=>t.remove(),2600)}
+const unassigned=w=>{const d=String(w.dev||'').trim();return !d||/^to (assign|confirm)/i.test(d)||d==='R&D Unit'};
+const isIdea=w=>w.status==='New idea'||unassigned(w);
+function wfHours(w){const m=Number(w.manual),a=Number(w.auto),n=Number(w.tasks);return(w.manual===''||w.auto===''||w.tasks===''||w.manual==null||w.auto==null||w.tasks==null||[m,a,n].some(isNaN))?null:Math.round((m-a)*n*10)/10}
+function dueChip(t){
+  const n=daysTo(t);
+  if(isClosed(t))return h('span',{class:'due',text:t.status+(t.due?' · was due '+fmt(t.due):'')});
+  if(n===null)return h('span',{class:'due',text:'No due date'});
+  if(n<0)return h('span',{class:'due late',text:'Overdue '+(-n)+'d · '+fmt(t.due)});
+  if(n===0)return h('span',{class:'due late',text:'Due today'});
+  return h('span',{class:'due',text:n+'d left · '+fmt(t.due)});
+}
+const statusPill=s=>h('span',{class:'pill s-'+(SCLS[s]||'cust'),text:s||'Not started'});
+const typePill=t=>t?h('span',{class:'pill p-'+TCLS[t],text:t}):null;
+
+/* ---------- data (Supabase) ---------- */
+const newId=()=>(crypto.randomUUID?crypto.randomUUID().replace(/-/g,'').slice(0,20):Math.random().toString(36).slice(2)+Date.now().toString(36));
+function dbErr(e){const m=String((e&&e.message)||e||'');return{code:(e&&e.code==='42501')||/row-level security|permission denied/i.test(m)?'invalid_argument':'unavailable',message:m}}
+function makeDb(sb){
+  const cache={},subs={},loads={};
+  const ensure=c=>cache[c]||(cache[c]=new Map());
+  const emit=c=>(subs[c]||new Set()).forEach(fn=>fn());
+  const snapMeta={fromCache:false,hasPendingWrites:false};
+  const docSnap=(id,data)=>({id,exists:data!==undefined,data:()=>data,metadata:snapMeta});
+  function load(c,force){
+    if(loads[c]&&!force)return loads[c];
+    loads[c]=(async()=>{const {data,error}=await sb.from('docs').select('id,data').eq('collection',c);if(error)throw error;cache[c]=new Map(data.map(r=>[r.id,r.data]));emit(c)})();
+    loads[c].catch(()=>{loads[c]=null});
+    return loads[c];
+  }
+  sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{
+    const row=p.eventType==='DELETE'?p.old:p.new;if(!row||!row.collection||!row.id)return;
+    if(!loads[row.collection])return;
+    if(p.eventType==='DELETE')ensure(row.collection).delete(row.id);else ensure(row.collection).set(row.id,row.data);
+    emit(row.collection);
+  }).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)Object.keys(loads).forEach(c=>loads[c]&&load(c,true).catch(()=>{}))});
+  function listen(c,run,err){
+    const fn=()=>{if(loads[c]&&cache[c])run()};
+    (subs[c]=subs[c]||new Set()).add(fn);
+    load(c).then(()=>fn()).catch(e=>err&&err(dbErr(e)));
+    return()=>subs[c].delete(fn);
+  }
+  function docRef(path){
+    const [c,id]=path.split('/');
+    return{id,path,
+      async get(){await load(c);return docSnap(id,ensure(c).get(id))},
+      async set(data){const {error}=await sb.from('docs').upsert({collection:c,id,data,updated_at:new Date().toISOString()});if(error)throw dbErr(error);ensure(c).set(id,data);emit(c)},
+      async update(data){await load(c);const cur=ensure(c).get(id);if(cur===undefined)throw {code:'invalid_argument',message:'missing'};const merged={...cur,...data};const {error}=await sb.from('docs').upsert({collection:c,id,data:merged,updated_at:new Date().toISOString()});if(error)throw dbErr(error);ensure(c).set(id,merged);emit(c)},
+      async delete(){const {error}=await sb.from('docs').delete().eq('collection',c).eq('id',id);if(error)throw dbErr(error);ensure(c).delete(id);emit(c)},
+      onSnapshot(next,err){return listen(c,()=>next(docSnap(id,ensure(c).get(id))),err)}
+    };
+  }
+  function colRef(c,q){
+    q=q||{};
+    return{path:c,
+      orderBy(f,dir){return colRef(c,{...q,orderBy:[f,dir||'asc']})},
+      limit(n){return colRef(c,{...q,limit:n})},
+      doc(id){return docRef(c+'/'+(id||newId()))},
+      onSnapshot(next,err){
+        return listen(c,()=>{
+          let arr=[...ensure(c)].map(([id,d])=>({id,d}));
+          if(q.orderBy){const [f,dir]=q.orderBy;arr.sort((x,y)=>{const a=x.d[f],b=y.d[f];return(a>b?1:a<b?-1:0)*(dir==='desc'?-1:1)})}else arr.sort((x,y)=>x.id<y.id?-1:1);
+          if(q.limit)arr=arr.slice(0,q.limit);
+          next({docs:arr.map(o=>docSnap(o.id,o.d)),size:arr.length,empty:!arr.length,metadata:snapMeta});
+        },err);
+      }
+    };
+  }
+  return{doc:docRef,collection:colRef};
+}
+function connect(){
+  S.connected=true;
+  const fail=()=>{S.connected=false;S.loaded.tasks=S.loaded.wfs=S.loaded.logs=true;render()};
+  db.collection('tasks').onSnapshot(sn=>{S.tasks=sn.docs.map(x=>({id:x.id,...x.data()}));S.loaded.tasks=true;render()},fail);
+  db.doc('settings/lists').onSnapshot(sn=>{const x=sn.exists?sn.data():null;const mix=(b,sv)=>[...b,...((sv||[]).filter(y=>!b.includes(y)))];STAT=mix(STAT_BASE,x&&x.taskStatuses);WSTAT=mix(WSTAT_BASE,x&&x.wfStatuses);render()},()=>{});
+  db.collection('activity').orderBy('ts','desc').limit(100).onSnapshot(sn=>{S.activity=sn.docs.map(x=>({id:x.id,...x.data()}));S.loaded.activity=true;render()},()=>{});
+  db.collection('logs').onSnapshot(sn=>{S.logs=sn.docs.map(x=>({id:x.id,...x.data()}));S.loaded.logs=true;render()},()=>{});
+  db.collection('workflows').onSnapshot(sn=>{S.wfs=sn.docs.map(x=>({id:x.id,...x.data()}));S.loaded.wfs=true;render()},fail);
+}
+/* ---------- sign-in ---------- */
+function loginScreen(msg,sb){
+  document.getElementById('login')?.remove();
+  const email=h('input',{id:'lg-email',type:'email',autocomplete:'username',inputmode:'email',placeholder:'name@company.com'});
+  const pass=h('input',{id:'lg-pass',type:'password',autocomplete:'current-password',placeholder:'Password'});
+  const err=h('p',{class:'err',role:'alert',text:msg||''});
+  const go=async()=>{
+    if(!sb)return;err.textContent='';
+    const {error}=await sb.auth.signInWithPassword({email:email.value.trim(),password:pass.value});
+    if(error){err.textContent='Could not sign in. Check your email and password.';return}
+    location.reload();
+  };
+  pass.addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+  const box=h('div',{class:'box'},LOGO_EL(),h('h1',{text:'R&D Time Tracker'}),h('p',{class:'sub',text:'AI & Digital Transformation'}),
+    sb?[field('Email',email),field('Password',pass),err,h('button',{class:'btn primary',style:'width:100%',onclick:go},'Sign in')]:[err]);
+  document.body.append(h('div',{class:'login',id:'login'},box));
+}
+function LOGO_EL(){const i=document.querySelector('header .logo');return i?i.cloneNode(true):h('span')}
+function accountSheet(){
+  openSheet('Account',h('div',null,
+    h('div',{class:'row',style:'gap:12px;margin-bottom:14px'},h('span',{class:'av',text:initials(S.who)}),h('div',null,h('b',{text:S.who}),h('div',{class:'due',text:isManager()?'Manager':'Team member'}))),
+    h('div',{class:'actions'},h('button',{class:'btn',onclick:closeSheet},'Close'),
+      h('button',{class:'btn danger',onclick:async()=>{await S.sb.auth.signOut();location.reload()}},'Sign out'))));
+}
+async function boot(){
+  const cfg=window.PINNACLE_CONFIG||{};
+  if(!cfg.SUPABASE_URL||/YOUR-/.test(cfg.SUPABASE_URL)||!window.supabase){loginScreen('This app is not configured yet. Open config.js and add your Supabase URL and anon key (see README).',null);return}
+  const sb=window.supabase.createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY);S.sb=sb;
+  const {data}=await sb.auth.getSession();
+  if(!data.session){loginScreen('',sb);return}
+  const {data:prof}=await sb.from('profiles').select('name,role').eq('user_id',data.session.user.id).maybeSingle();
+  if(!prof){loginScreen('Your account is not set up yet. Ask the manager to add you to the team list.',sb);await sb.auth.signOut();return}
+  S.who=prof.role==='manager'?MANAGER:prof.name;
+  S.role=prof.role;
+  S.tab=isManager()?'team':'today';
+  db=makeDb(sb);connect();render();
+}
+function logActivity(a){
+  if(!db)return;
+  const id=db.collection('activity').doc().id;
+  db.doc('activity/'+id).set({actor:S.who||'Someone',ts:new Date().toISOString(),...a}).catch(()=>{});
+}
+function noteChange(col,id,data){
+  const list=col==='tasks'?S.tasks:col==='workflows'?S.wfs:col==='logs'?S.logs:[];
+  const prev=list.find(x=>x.id===id);
+  const kind=col==='tasks'?'task':col==='workflows'?'workflow':col==='logs'?'log':'settings';
+  let text;
+  if(col==='tasks')text=!prev?'added task "'+data.task+'"':prev.status!==data.status?'changed "'+data.task+'" from '+prev.status+' to '+data.status:'updated task "'+data.task+'"';
+  else if(col==='workflows')text=!prev?'added workflow "'+data.name+'"':prev.status!==data.status?'changed workflow "'+data.name+'" from '+prev.status+' to '+data.status:'updated workflow "'+data.name+'"';
+  else if(col==='logs')text='logged progress: '+String(data.text).slice(0,90);
+  else text='edited the status lists';
+  logActivity({kind,owner:data.owner||'',text});
+}
+async function save(col,id,data){
+  if(!db){toast('You are offline or not signed in. Check your connection and try again.');return false}
+  try{await db.doc(col+'/'+id).set(data);noteChange(col,id,data);return true}
+  catch(e){toast(e&&e.code==='invalid_argument'?'You can only change your own tasks and entries. Ask the manager if you need a change.':'Could not save. Try again.');return false}
+}
+async function remove(col,id,label){
+  try{await db.doc(col+'/'+id).delete();logActivity({kind:col==='tasks'?'task':col==='workflows'?'workflow':'log',owner:'',text:'deleted '+(label?'"'+label+'"':'an entry')});return true}catch(e){toast('Could not delete.');return false}
+}
+
+/* ---------- sheet ---------- */
+function openSheet(title,content){
+  closeSheet();
+  const ov=h('div',{class:'overlay',id:'ov',onclick:e=>{if(e.target===ov)closeSheet()}},
+    h('div',{class:'sheet',role:'dialog','aria-modal':'true','aria-label':title},h('div',{class:'grab'}),h('h2',{text:title}),content));
+  document.getElementById('layer').append(ov);
+}
+function closeSheet(){document.getElementById('layer').replaceChildren()}
+const field=(label,input,hint)=>h('label',{class:'f'},h('span',{text:label}),input,hint?h('div',{class:'hint',text:hint}):null);
+const opts=(list,sel)=>list.map(o=>{const e=h('option',{value:o,text:o});if(o===sel)e.selected=true;return e});
+
+function chooseWho(){
+  const list=h('div',{class:'who-list'},[MANAGER,...TEAM].map(n=>h('button',{'aria-pressed':String(S.who===n),onclick:()=>{
+    S.who=n;try{localStorage.setItem('pin-who',n)}catch(e){}
+    S.tab=n===MANAGER?'team':'today';S.detail=null;closeSheet();render()}},
+    h('span',{class:'av',text:initials(n)}),h('span',null,h('b',{text:n}),n===MANAGER?h('div',{class:'due',text:'Manager · tracks the whole team'}):null))));
+  openSheet('Who are you?',h('div',null,h('div',{class:'hint',text:'Pick your name to log your own tasks. The manager sees the whole team.'}),list));
+}
+
+function openActivity(){
+  const items=S.activity.slice(0,60);
+  const time=iso8=>{const d=new Date(iso8);return d.getDate()+' '+MONTHS[d.getMonth()]+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+  const body=h('div',null,items.length?h('div',{class:'feed'},items.map(a=>h('div',{class:'item'},
+      h('div',{class:'row spread'},h('b',{text:a.actor}),h('small',{text:time(a.ts)})),
+      h('span',{text:a.text}),a.owner&&a.owner!==a.actor?h('small',{text:'For '+a.owner}):null))):
+    h('div',{class:'empty',style:'margin-top:0',text:'No changes yet. Every add, edit or delete by the team will show here.'}),
+    h('div',{class:'actions',style:'margin-top:12px'},h('button',{class:'btn',onclick:closeSheet},'Close')));
+  openSheet('Team activity',body);
+  const latest=S.activity[0]?S.activity[0].ts:new Date().toISOString();
+  S.seen=latest;try{localStorage.setItem('pin-seen',latest)}catch(e){}
+  render();
+}
+function exportBlock(){
+  if(STANDALONE)return null;
+  const ta=h('textarea',{id:'exp',readonly:'',style:'min-height:80px;font-size:11px'});
+  const strip=a=>a.map(({id,...data})=>({id,data}));
+  return h('div',{style:'margin-top:14px'},h('div',{class:'caps',style:'margin:6px 0 8px',text:'Export all data'}),
+    h('div',{class:'hint',text:'Copies every task, workflow, progress entry and activity so it can be imported into the standalone app.'}),
+    ta,h('div',{class:'actions'},h('button',{class:'btn',onclick:async()=>{
+      let st=null;try{const sn=await db.doc('settings/lists').get();if(sn.exists)st=sn.data()}catch(e){}
+      const all={app:'pinnacle-rd-tracker',version:1,exportedAt:new Date().toISOString(),tasks:strip(S.tasks),workflows:strip(S.wfs),logs:strip(S.logs),activity:strip(S.activity),settings:st?[{id:'lists',data:st}]:[]};
+      ta.value=JSON.stringify(all);ta.select();
+      try{await navigator.clipboard.writeText(ta.value);toast('Copied to clipboard')}catch(e){toast('Select the text and copy it')}}},'Prepare and copy')));
+}
+function importBlock(){
+  if(!STANDALONE||!canAll())return null;
+  const ta=h('textarea',{id:'imp',style:'min-height:80px;font-size:11px',placeholder:'Paste the exported text here'});
+  return h('div',{style:'margin-top:14px'},h('div',{class:'caps',style:'margin:6px 0 8px',text:'Import data'}),
+    h('div',{class:'hint',text:'Paste the text exported from the Claude version. Existing items with the same id are replaced.'}),
+    ta,h('div',{class:'actions'},h('button',{class:'btn',onclick:async()=>{
+      let all;try{all=JSON.parse(ta.value)}catch(e){toast('That is not valid export text.');return}
+      const rows=[];['tasks','workflows','logs','activity','settings'].forEach(c=>(all[c]||[]).forEach(r=>{if(r&&r.id&&r.data)rows.push({collection:c,id:String(r.id),data:r.data})}));
+      if(!rows.length){toast('Nothing to import.');return}
+      for(let i=0;i<rows.length;i+=200){const {error}=await S.sb.from('docs').upsert(rows.slice(i,i+200));if(error){toast('Import failed: '+error.message);return}}
+      toast('Imported '+rows.length+' items');setTimeout(()=>location.reload(),900)}},'Import')));
+}
+function listSheet(){
+  const draft={tasks:STAT.slice(),wfs:WSTAT.slice()};
+  const body=h('div');
+  const section=(title,key,base)=>{
+    const wrap=h('div');
+    const paint=()=>{
+      wrap.replaceChildren(h('div',{class:'caps',style:'margin:6px 0 8px',text:title}),
+        h('div',{class:'tags'},draft[key].map(x=>{const custom=!base.includes(x);
+          return h('span',{class:'pill '+(key==='tasks'?'s-'+(SCLS[x]||'cust'):'s-'+(WCLS[x]||'cust'))+' tag'},x,custom?h('button',{'aria-label':'Remove '+x,onclick:()=>{draft[key]=draft[key].filter(y=>y!==x);paint()}},'×'):null)})));
+      const inp=h('input',{placeholder:'New status, e.g. On hold','aria-label':'New '+title});
+      const add=()=>{const v=inp.value.trim();if(!v)return;if(draft[key].some(y=>y.toLowerCase()===v.toLowerCase())){toast('Already in the list');return}draft[key].push(v);paint()};
+      inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+      wrap.append(h('div',{class:'addrow'},inp,h('button',{class:'btn',onclick:add},'Add')));
+    };
+    paint();return wrap;
+  };
+  body.append(h('div',{class:'hint',text:'Add your own statuses. The built-in ones stay because the app relies on them. Blocked and Terminated ask for a reason; Done and Terminated close a task.'}),
+    section('Task statuses','tasks',STAT_BASE),section('Workflow statuses','wfs',WSTAT_BASE),exportBlock(),importBlock(),
+    h('div',{class:'actions'},h('button',{class:'btn',onclick:closeSheet},'Cancel'),
+      h('button',{class:'btn primary',onclick:async()=>{if(await save('settings','lists',{taskStatuses:draft.tasks,wfStatuses:draft.wfs})){closeSheet();toast('Lists saved')}}},'Save')));
+  openSheet('Edit status lists',body);
+}
+function taskSheet(t){
+  const isNew=!t;
+  const owner0=t?t.owner:(canAll()?(TEAM.includes(S.who)?S.who:TEAM[0]):S.who);
+  const d=t||{owner:owner0,date:iso(today()),task:'',type:'Workflow',milestone:'',due:'',status:'In progress',notes:'',blocker:''};
+  const canEdit=canAll()||d.owner===S.who;
+  const ownerSel=h('select',{id:'f-owner'},opts(TEAM,d.owner));
+  const task=h('textarea',{id:'f-task',placeholder:'e.g. Room Tags pyRevit workflow'});task.value=d.task||'';
+  const type=h('select',{id:'f-type'});
+  const fillTypes=()=>{const o=ownerSel.value;const list=TYPES.filter(x=>x!=='Sustainability Task'||SUST_OK.includes(o));
+    const cur=type.value||d.type;type.replaceChildren(...opts(list,list.includes(cur)?cur:list[0]))};
+  fillTypes();ownerSel.addEventListener('change',fillTypes);
+  const date=h('input',{type:'date',id:'f-date',value:d.date||''});
+  const due=h('input',{type:'date',id:'f-due',value:d.due||''});
+  const status=h('select',{id:'f-status'},opts(STAT.includes(d.status)?STAT:[...STAT,d.status],d.status));
+  const ms=h('textarea',{id:'f-ms',placeholder:'Latest update, e.g. Meeting with the head to learn what she needs'});ms.value=d.milestone||'';
+  const notes=h('textarea',{id:'f-notes',placeholder:'What we have reached, blockers, next step'});notes.value=d.notes||'';
+  const blk=h('textarea',{id:'f-blk',placeholder:'e.g. Waiting for the landscape head to share what she needs'});blk.value=d.blocker||'';
+  const blkField=field('What is blocking this?',blk);
+  const syncBlk=()=>{const sv=status.value;blkField.style.display=(sv==='Blocked'||sv==='Terminated')?'':'none';blkField.firstChild.textContent=sv==='Terminated'?'Why was it terminated?':'What is blocking this?'};
+  status.addEventListener('change',syncBlk);syncBlk();
+  const form=h('div',null,
+    !canEdit?h('div',{class:'note',text:'You can read this task. Only '+d.owner+', Dina or the manager can change it.'}):null,
+    canAll()?field('Team member',ownerSel):null,
+    field('Task',task),
+    h('div',{class:'grid2'},field('Task type',type,SUST_OK.includes(owner0)?null:null),field('Status',status)),
+    blkField,field('Milestone / latest update',ms),
+    h('div',{class:'grid2'},field('Date',date),field('Due date',due)),
+    field('What we have reached (notes)',notes),
+    h('div',{class:'actions'},
+      !isNew&&canEdit?h('button',{class:'btn danger',id:'delBtn',onclick:async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}if(await remove('tasks',t.id,t.task)){closeSheet();toast('Task deleted')}}},'Delete'):null,
+      h('button',{class:'btn',onclick:closeSheet},canEdit?'Cancel':'Close'),
+      canEdit?h('button',{class:'btn primary',onclick:async()=>{
+        if(!task.value.trim()){toast('Add a task name first.');task.focus();return}
+        const o=canAll()?ownerSel.value:d.owner;
+        const data={owner:o,date:date.value||iso(today()),task:task.value.trim(),type:type.value,milestone:ms.value.trim(),due:due.value||'',status:status.value,notes:notes.value.trim(),blocker:(status.value==='Blocked'||status.value==='Terminated')?blk.value.trim():'',updated:new Date().toISOString()};
+        const id=isNew?db?db.collection('tasks').doc().id:'t'+Date.now():t.id;
+        if(await save('tasks',id,data)){closeSheet();toast('Saved')}}},'Save'):null));
+  openSheet(isNew?'New task':'Task',form);
+  if(!canEdit)form.querySelectorAll('input,select,textarea').forEach(x=>x.disabled=true);
+}
+
+function wfSheet(w){
+  const isNew=!w;
+  const d=w||{name:'',dev:'',dept:'To confirm',status:'New idea',benefit:'All',manual:'',auto:'',tasks:'',notes:'',order:9999};
+  const name=h('input',{id:'w-name',value:d.name,placeholder:'Workflow name'});
+  const dev=h('input',{id:'w-dev',value:d.dev,placeholder:'Developer name'});
+  const dept=h('select',{id:'w-dept'},opts(DEPTS,d.dept));
+  const st=h('select',{id:'w-status'},opts(WSTAT.includes(d.status)?WSTAT:[...WSTAT,d.status],d.status));
+  const ben=h('select',{id:'w-ben'},opts(BEN,d.benefit));
+  const man=h('input',{id:'w-man',type:'number',min:'0',step:'any',inputmode:'decimal',value:d.manual??''});
+  const aut=h('input',{id:'w-aut',type:'number',min:'0',step:'any',inputmode:'decimal',value:d.auto??''});
+  const tk=h('input',{id:'w-tk',type:'number',min:'0',step:'any',inputmode:'decimal',value:d.tasks??''});
+  const notes=h('textarea',{id:'w-notes',placeholder:'Next step, blockers, who it is waiting on'});notes.value=d.notes||'';
+  const calc=h('div',{class:'calc'});
+  const upd=()=>{const hrs=wfHours({manual:man.value,auto:aut.value,tasks:tk.value});calc.textContent=hrs===null?'Hours saved / month: fill the three numbers above.':'Hours saved / month: '+hrs+'  ·  '+(hrs/8).toFixed(1)+' workdays'};
+  [man,aut,tk].forEach(x=>x.addEventListener('input',upd));upd();
+  openSheet(isNew?'New workflow':'Workflow',h('div',null,
+    field('Workflow',name),field('Developer',dev),
+    h('div',{class:'grid2'},field('Department',dept),field('Status',st)),
+    field('May benefit',ben),
+    h('div',{class:'grid3'},field('Manual h / task',man),field('Auto h / task',aut),field('Tasks / month',tk)),calc,
+    field('Notes / next step',notes),
+    h('div',{class:'actions'},
+      !isNew?h('button',{class:'btn danger',onclick:async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}if(await remove('workflows',w.id,w.name)){closeSheet();toast('Workflow deleted')}}},'Delete'):null,
+      h('button',{class:'btn',onclick:closeSheet},'Cancel'),
+      h('button',{class:'btn primary',onclick:async()=>{
+        if(!name.value.trim()){toast('Add a workflow name first.');name.focus();return}
+        const num=x=>x.value===''?'':Number(x.value);
+        const data={name:name.value.trim(),dev:dev.value.trim(),dept:dept.value,status:st.value,benefit:ben.value,manual:num(man),auto:num(aut),tasks:num(tk),notes:notes.value.trim(),order:d.order,updated:new Date().toISOString()};
+        const id=isNew?db?db.collection('workflows').doc().id:'w'+Date.now():w.id;
+        if(await save('workflows',id,data)){closeSheet();toast('Saved')}}},'Save'))));
+}
+
+/* ---------- views ---------- */
+function banner(){
+  const b=h('div',{class:'banner','aria-hidden':'true'});
+  const towers=[[20,40,18],[50,28,14],[80,52,20],[120,34,16],[160,60,22],[205,30,15],[240,46,18],[285,38,20],[330,56,22],[380,32,16],[420,48,20],[470,36,18],[520,58,22],[570,30,16],[620,44,20]];
+  let s='<svg viewBox="0 0 700 96" preserveAspectRatio="none"><g fill="none" stroke="#B9A878" stroke-width="1.1">';
+  towers.forEach(([x,hh,w])=>{s+=`<rect x="${x}" y="${96-hh}" width="${w}" height="${hh}"/>`;for(let y=96-hh+6;y<92;y+=8)s+=`<path d="M${x+3} ${y}h${w-6}" stroke-opacity=".5"/>`});
+  s+='<path d="M0 95h700"/></g></svg>';b.innerHTML=s;return b;
+}
+function dayKeys(n){const a=[],t0=today();for(let i=n-1;i>=0;i--){const d=new Date(t0);d.setDate(d.getDate()-i);a.push(iso(d))}return a}
+function prodData(names,n){
+  const days=dayKeys(n);
+  const done=S.tasks.filter(t=>t.status==='Done'&&names.includes(t.owner)&&t.updated).map(t=>iso(new Date(t.updated)));
+  const upd={};const bump=k=>{upd[k]=(upd[k]||0)+1};
+  S.logs.filter(l=>names.includes(l.owner)).forEach(l=>bump(l.date));
+  S.activity.filter(a=>names.includes(a.actor)&&a.kind!=='log').forEach(a=>bump(iso(new Date(a.ts))));
+  return{days,cum:days.map(d=>done.filter(x=>x<=d).length),perDay:days.map(d=>upd[d]||0)};
+}
+function smooth(pts,lo,hi){
+  const cl=v=>Math.min(hi,Math.max(lo,v));
+  let d='M'+pts[0][0].toFixed(1)+' '+pts[0][1].toFixed(1);
+  for(let i=0;i<pts.length-1;i++){
+    const p0=pts[i-1]||pts[i],p1=pts[i],p2=pts[i+1],p3=pts[i+2]||p2;
+    d+=' C'+(p1[0]+(p2[0]-p0[0])/6).toFixed(1)+' '+cl(p1[1]+(p2[1]-p0[1])/6).toFixed(1)+' '+(p2[0]-(p3[0]-p1[0])/6).toFixed(1)+' '+cl(p2[1]-(p3[1]-p1[1])/6).toFixed(1)+' '+p2[0].toFixed(1)+' '+p2[1].toFixed(1);
+  }
+  return d;
+}
+const shortDay=k=>{const d=parse(k);return d.getDate()+' '+MONTHS[d.getMonth()]};
+function svgCum(P){
+  const W=320,H=104,L=26,R=16,T=14,B=22,n=P.days.length;
+  const max=Math.max(3,...P.cum);
+  const x=i=>L+i*(W-L-R)/(n-1),y=v=>T+(H-T-B)*(1-v/max);
+  const pts=P.cum.map((v,i)=>[x(i),y(v)]);
+  const line=smooth(pts,T,y(0));
+  const area=line+' L'+x(n-1).toFixed(1)+' '+y(0)+' L'+x(0).toFixed(1)+' '+y(0)+' Z';
+  const ticks=[...new Set([0,Math.round(max/2),max])];
+  let g=ticks.map(v=>'<line class="ch-grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="ch-txt" x="'+(L-5)+'" y="'+(y(v)+3)+'" text-anchor="end">'+v+'</text>').join('');
+  const lx=[0,Math.floor((n-1)/2),n-1].map((i,k)=>'<text class="ch-txt" x="'+x(i)+'" y="'+(H-6)+'" text-anchor="'+(k===0?'start':k===2?'end':'middle')+'">'+shortDay(P.days[i])+'</text>').join('');
+  const last=P.cum[n-1];
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Tasks completed, running total: '+last+' in the last '+n+' days">'+g+'<path class="ch-area" d="'+area+'"/><path class="ch-line" d="'+line+'"/><circle class="ch-dot" cx="'+x(n-1)+'" cy="'+y(last)+'" r="4"/><text class="ch-val" x="'+(x(n-1)-8)+'" y="'+(y(last)-8)+'" text-anchor="end">'+last+' done</text>'+lx+'</svg>';
+}
+function svgBars(P){
+  const W=320,H=84,L=26,R=16,T=12,B=20,n=P.days.length;
+  const max=Math.max(2,...P.perDay),bw=(W-L-R)/n;
+  const y=v=>T+(H-T-B)*(1-v/max);
+  let g=[0,max].map(v=>'<line class="ch-grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="ch-txt" x="'+(L-5)+'" y="'+(y(v)+3)+'" text-anchor="end">'+v+'</text>').join('');
+  const bars=P.perDay.map((v,i)=>v?'<rect class="ch-bar" x="'+(L+i*bw+2).toFixed(1)+'" y="'+y(v).toFixed(1)+'" width="'+(bw-4).toFixed(1)+'" height="'+(y(0)-y(v)).toFixed(1)+'" rx="2"/>':'').join('');
+  const lx=[0,n-1].map((i,k)=>'<text class="ch-txt" x="'+(k?W-R:L)+'" y="'+(H-5)+'" text-anchor="'+(k?'end':'start')+'">'+shortDay(P.days[i])+'</text>').join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Updates per day, last '+n+' days, total '+P.perDay.reduce((a,b)=>a+b,0)+'">'+g+bars+lx+'</svg>';
+}
+function chartPanel(names,title){
+  const P=prodData(names,14),mine=S.tasks.filter(t=>names.includes(t.owner));
+  const k=(l,n,c)=>h('div',{class:'stat'+(c?' '+c:'')},h('span',{class:'lbl',text:l}),h('b',{style:'font-size:20px',text:n}));
+  const box=(label,svg)=>{const d=h('div',{class:'chart'},h('div',{class:'chart-t',text:label}));const w=h('div');w.innerHTML=svg;d.append(w.firstChild);return d};
+  return h('div',{class:'group'},h('span',{class:'lbl',text:title+' · 14 days'}),
+    h('div',{class:'stats',style:'margin-top:4px;grid-template-columns:repeat(4,1fr)'},
+      k('Done',mine.filter(t=>t.status==='Done').length),k('Active',mine.filter(t=>t.status==='In progress').length),
+      k('Blocked',mine.filter(t=>t.status==='Blocked').length,mine.some(t=>t.status==='Blocked')?'bad':''),k('Updates',P.perDay.reduce((a,b)=>a+b,0))),
+    box('Tasks completed (running total)',svgCum(P)),box('Updates per day',svgBars(P)));
+}
+function personTasks(name){return S.tasks.filter(t=>t.owner===name)}
+function sortTasks(a){const k=t=>isClosed(t)?2:isLate(t)?0:1;return a.slice().sort((x,y)=>k(x)-k(y)||String(x.due||'9999').localeCompare(String(y.due||'9999')))}
+function blockerBox(t){
+  if(t.status!=='Blocked'&&t.status!=='Terminated')return null;
+  const term=t.status==='Terminated';
+  return h('div',{class:'blk',style:term?'background:#EEF0F3;color:#374151':null},h('small',{text:term?'Terminated because':'Blocked by'}),t.blocker||(term?'No reason written yet. Tap to add one.':'No reason written yet. Tap to add what is blocking this.'));
+}
+function taskCard(t,showOwner){
+  const late=isLate(t);
+  return h('button',{class:'card t-'+TCLS[t.type]+' st-'+(SCLS[t.status]||'cust')+(late?' late':''),onclick:()=>taskSheet(t)},
+    h('div',{class:'row spread'},typePill(t.type),statusPill(t.status)),
+    h('h3',{text:t.task,style:'margin-top:8px'}),
+    h('div',{class:'row spread'},showOwner?h('span',{class:'due',text:t.owner}):h('span'),dueChip(t)),
+    blockerBox(t),t.milestone?h('p',null,h('small',{text:'Milestone / latest update'}),t.milestone):null,
+    t.notes?h('p',null,h('small',{text:'What we have reached'}),t.notes):null);
+}
+function tasksList(name,filter){
+  let list=personTasks(name);
+  if(filter!=='All')list=list.filter(t=>t.type===filter);
+  list=sortTasks(list);
+  return list.length?h('div',{class:'list'},list.map(t=>taskCard(t,false))):h('div',{class:'empty',text:S.loaded.tasks?'No tasks here yet. Tap Add task to log one.':'Loading tasks...'});
+}
+function bannerChart(name){
+  const P=prodData([name],14),n=P.days.length,mine=personTasks(name);
+  const X0=120,X1=688,Y0=34,Y1=88,mx=Math.max(3,...P.cum),my=Math.max(2,...P.perDay);
+  const x=i=>X0+i*(X1-X0)/(n-1),yc=v=>Y1-(Y1-Y0)*(v/mx),ya=v=>Y1-(Y1-Y0)*0.75*(v/my);
+  const lc=smooth(P.cum.map((v,i)=>[x(i),yc(v)]),Y0,Y1),la=smooth(P.perDay.map((v,i)=>[x(i),ya(v)]),Y0,Y1);
+  const svg='<svg viewBox="0 0 700 96" preserveAspectRatio="none" aria-hidden="true">'
+    +[Y0,(Y0+Y1)/2,Y1].map(y=>'<line class="bn-grid" x1="'+X0+'" x2="'+X1+'" y1="'+y+'" y2="'+y+'"/>').join('')
+    +'<path class="bn-area" d="'+lc+' L'+X1+' '+Y1+' L'+X0+' '+Y1+' Z"/><path class="bn-act" d="'+la+'"/><path class="bn-line" d="'+lc+'"/></svg>';
+  const done=mine.filter(t=>t.status==='Done').length,act=mine.filter(t=>t.status==='In progress').length,blk=mine.filter(t=>t.status==='Blocked').length;
+  const b=h('div',{class:'banner',role:'img','aria-label':name+': '+done+' done, '+act+' in progress, '+blk+' blocked. Completed tasks and daily updates, last 14 days.'});
+  b.innerHTML=svg;
+  b.append(h('span',{class:'bn-cap'},'Productivity · 14 days',h('i',{class:'bn-k1'}),'Done',h('i',{class:'bn-k2'}),'Updates'),
+    h('span',{class:'bn-kp',text:done+' done · '+act+' in progress'+(blk?' · '+blk+' blocked':'')}),
+    h('span',{class:'bn-d0',text:shortDay(P.days[0])}),h('span',{class:'bn-d1',text:shortDay(P.days[n-1])}));
+  return b;
+}
+function personHeader(name){
+  return h('div',null,bannerChart(name),h('div',{class:'profile'},h('span',{class:'av',text:initials(name)}),h('div',null,h('b',{text:name}),h('span',{text:'AI & Digital Transformation Team'}))));
+}
+function statsFor(list){
+  const open=list.filter(t=>!isClosed(t)).length,late=list.filter(isLate).length,done=list.filter(t=>t.status==='Done').length;
+  return h('div',{class:'stats'},
+    h('div',{class:'stat'},h('span',{class:'lbl',text:'Open'}),h('b',{text:open})),
+    h('div',{class:'stat'+(late?' bad':'')},h('span',{class:'lbl',text:'Overdue'}),h('b',{text:late})),
+    h('div',{class:'stat'},h('span',{class:'lbl',text:'Done'}),h('b',{text:done})));
+}
+function viewTasks(v,name,readonly){
+  v.append(personHeader(name),statsFor(personTasks(name)));
+  const types=['All',...TYPES.filter(x=>x!=='Sustainability Task'||SUST_OK.includes(name))];
+  const chips=h('div',{class:'chips',role:'group','aria-label':'Filter by task type'},types.map(x=>h('button',{class:'chip','aria-pressed':String(S.tfilter===x),onclick:()=>{S.tfilter=x;render()}},x==='All'?'All':x)));
+  v.append(h('div',{class:'caps',style:'margin-top:22px',text:'Tasks'}),chips,tasksList(name,S.tfilter));
+}
+const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+function viewToday(v){
+  const name=S.tw||(TEAM.includes(S.who)?S.who:TEAM[0]);
+  const D=parse(S.day)||today(), Di=iso(D), isToday=Di===iso(today());
+  const shift=n=>{const x=new Date(D);x.setDate(x.getDate()+n);S.day=iso(x);render()};
+  v.append(h('h1',{text:'Daily to-do'}),
+    h('div',{class:'chips',role:'group','aria-label':'Team member'},TEAM.map(n=>h('button',{class:'chip','aria-pressed':String(n===name),onclick:()=>{S.tw=n;render()}},n.split(' ')[0]))),
+    h('div',{class:'daynav'},
+      h('button',{class:'sq','aria-label':'Previous day',onclick:()=>shift(-1)},icon(ICONS.back)),
+      h('div',{class:'lab',text:(isToday?'Today · ':'')+WD[D.getDay()]+' '+D.getDate()+' '+MONTHS[D.getMonth()]+' '+D.getFullYear()}),
+      h('button',{class:'sq','aria-label':'Next day',style:'transform:scaleX(-1)',onclick:()=>shift(1)},icon(ICONS.back)),
+      isToday?null:h('button',{class:'chip','aria-pressed':'false',onclick:()=>{S.day=null;render()}},'Today')));
+  const open=personTasks(name).filter(t=>!isClosed(t));
+  const blocked=open.filter(t=>t.status==='Blocked');
+  const rest=open.filter(t=>t.status!=='Blocked');
+  const before=t=>t.due&&t.due<Di, on=t=>t.due===Di, later=t=>!t.due||t.due>Di;
+  const overdue=rest.filter(before), dueDay=rest.filter(on);
+  const prog=rest.filter(t=>later(t)&&t.status==='In progress'), notStarted=rest.filter(t=>later(t)&&t.status==='Not started');
+  const byDue=a=>a.slice().sort((x,y)=>String(x.due||'9999').localeCompare(String(y.due||'9999')));
+  v.append(h('div',{class:'group'},h('span',{class:'lbl',text:name}),
+    h('div',{class:'row',style:'gap:12px'},h('span',{class:'av',text:initials(name)}),
+      h('div',null,h('b',{text:(overdue.length+dueDay.length)+' to do '+(isToday?'today':'on this day')}),
+        h('div',{class:'due',text:blocked.length+' blocked · '+rest.filter(t=>t.status==='In progress').length+' in progress · '+rest.filter(t=>t.status==='Not started').length+' not started'})))));
+  const mine=canAll()||name===S.who;
+  const item=t=>h('div',{class:'todo'},
+    h('button',{class:'chk','aria-label':'Mark done',title:mine?'Mark done':'Only '+name+' or the manager can tick this',onclick:async()=>{
+      if(!mine){toast('Only '+name+' or the manager can mark this done.');return}
+      if(!db){toast('Not connected.');return}
+      try{await db.doc('tasks/'+t.id).update({status:'Done',blocker:'',updated:new Date().toISOString()});logActivity({kind:'task',owner:t.owner,text:'marked "'+t.task+'" as Done'});toast('Marked done')}catch(e){toast('Could not save.')}}},
+      h('span',{style:'display:none'})),
+    taskCard(t,false));
+  const sec=(title,list,empty)=>{
+    if(!list.length&&!empty)return;
+    v.append(h('div',{class:'sec-h'},h('span',{class:'caps',text:title}),h('span',{text:list.length})));
+    v.append(list.length?h('div',{class:'list',style:'margin-top:0'},list.map(item)):h('div',{class:'empty',style:'margin-top:0',text:empty}));
+  };
+  sec('Blocked',byDue(blocked));
+  sec('Overdue',byDue(overdue));
+  sec(isToday?'Due today':'Due this day',dueDay,'Nothing is due '+(isToday?'today':'on this day')+'.');
+  sec('In progress',byDue(prog));
+  sec('Not started',byDue(notStarted));
+  if(!open.length)v.append(h('div',{class:'empty',text:S.loaded.tasks?'No open tasks for '+name+'.':'Loading...'}));
+}
+function logSheet(l){
+  const isNew=!l;
+  const d=l||{owner:canAll()?(S.pw&&TEAM.includes(S.pw)?S.pw:(TEAM.includes(S.who)?S.who:TEAM[0])):S.who,date:iso(today()),text:'',taskId:'',taskName:''};
+  const canEdit=canAll()||d.owner===S.who;
+  const ownerSel=h('select',{id:'l-owner'},opts(TEAM,d.owner));
+  const taskSel=h('select',{id:'l-task'});
+  const fillTasks=()=>{const mine=sortTasks(personTasks(ownerSel.value));
+    taskSel.replaceChildren(h('option',{value:'',text:'General (no specific task)'}),...mine.map(t=>{const o=h('option',{value:t.id,text:t.task.length>60?t.task.slice(0,57)+'...':t.task});if(t.id===d.taskId)o.selected=true;return o}))};
+  fillTasks();ownerSel.addEventListener('change',()=>{d.taskId='';fillTasks()});
+  const date=h('input',{type:'date',id:'l-date',value:d.date});
+  const text=h('textarea',{id:'l-text',style:'min-height:110px',placeholder:'What did you do and work on? What did you finish, and what is next?'});text.value=d.text||'';
+  const form=h('div',null,
+    !canEdit?h('div',{class:'note',text:'You can read this entry. Only '+d.owner+', Dina or the manager can change it.'}):null,
+    canAll()?field('Team member',ownerSel):null,
+    field('Date',date),field('Related task (optional)',taskSel),field('What was done',text),
+    h('div',{class:'actions'},
+      !isNew&&canEdit?h('button',{class:'btn danger',onclick:async e=>{const b=e.currentTarget;if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to delete';return}if(await remove('logs',l.id,'a progress entry')){closeSheet();toast('Entry deleted')}}},'Delete'):null,
+      h('button',{class:'btn',onclick:closeSheet},canEdit?'Cancel':'Close'),
+      canEdit?h('button',{class:'btn primary',onclick:async()=>{
+        if(!text.value.trim()){toast('Write what was done first.');text.focus();return}
+        const o=canAll()?ownerSel.value:d.owner;
+        const tk=S.tasks.find(t=>t.id===taskSel.value);
+        const data={owner:o,date:date.value||iso(today()),text:text.value.trim(),taskId:tk?tk.id:'',taskName:tk?tk.task:'',updated:new Date().toISOString()};
+        const id=isNew?db?db.collection('logs').doc().id:'l'+Date.now():l.id;
+        if(await save('logs',id,data)){closeSheet();toast('Saved')}}},'Save'):null));
+  openSheet(isNew?'Log progress':'Progress entry',form);
+  if(!canEdit)form.querySelectorAll('input,select,textarea').forEach(x=>x.disabled=true);
+}
+function viewProgress(v){
+  const who=S.pw||(TEAM.includes(S.who)?S.who:'All');
+  const period=S.pp;
+  const since=period==='All'?'0000-00-00':iso(new Date(today().getTime()-(Number(period)-1)*864e5));
+  const names=who==='All'?TEAM:[who];
+  const logs=S.logs.filter(l=>names.includes(l.owner)&&l.date>=since);
+  const doneT=S.tasks.filter(t=>t.status==='Done'&&names.includes(t.owner)&&t.updated).map(t=>({t,day:iso(new Date(t.updated))})).filter(x=>x.day>=since);
+  const days=[...new Set([...logs.map(l=>l.date),...doneT.map(x=>x.day)])].sort().reverse();
+  v.append(h('h1',{text:'Daily progress'}),h('div',{class:'due',text:'What each person has done and worked on, day by day.'}),
+    h('div',{class:'chips',role:'group','aria-label':'Team member'},['All',...TEAM].map(n=>h('button',{class:'chip','aria-pressed':String(n===who),onclick:()=>{S.pw=n;render()}},n==='All'?'Everyone':n.split(' ')[0]))),
+    h('div',{class:'chips',style:'margin-top:0',role:'group','aria-label':'Period'},[['7','Last 7 days'],['30','Last 30 days'],['All','All time']].map(([k,l])=>h('button',{class:'chip','aria-pressed':String(S.pp===k),onclick:()=>{S.pp=k;render()}},l))),
+    h('div',{class:'stats'},
+      h('div',{class:'stat'},h('span',{class:'lbl',text:'Updates'}),h('b',{text:logs.length})),
+      h('div',{class:'stat'},h('span',{class:'lbl',text:'Active days'}),h('b',{text:days.length})),
+      h('div',{class:'stat'},h('span',{class:'lbl',text:'Tasks done'}),h('b',{text:doneT.length}))));
+  if(!days.length){v.append(h('div',{class:'empty',text:S.loaded.logs?'No progress logged for this period. Tap Log progress to add what you worked on.':'Loading...'}));return}
+  days.forEach(day=>{
+    const D=parse(day);
+    const card=h('div',{class:'group'},h('span',{class:'lbl',text:WD[D.getDay()]+' '+D.getDate()+' '+MONTHS[D.getMonth()]+' '+D.getFullYear()+(day===iso(today())?' · today':'')}));
+    names.forEach(n=>{
+      const ls=logs.filter(l=>l.owner===n&&l.date===day), dn=doneT.filter(x=>x.t.owner===n&&x.day===day);
+      if(!ls.length&&!dn.length)return;
+      const box=h('div',{style:'margin-top:4px'});
+      if(who==='All')box.append(h('div',{class:'row',style:'margin-top:6px'},h('span',{class:'av',style:'width:24px;height:24px;font-size:10px',text:initials(n)}),h('span',{class:'who-l',text:n})));
+      ls.forEach(l=>box.append(h('button',{class:'entry',onclick:()=>logSheet(l)},
+        h('div',{class:'txt',text:l.text}),l.taskName?h('div',{class:'meta',text:'Task: '+l.taskName}):null)));
+      dn.forEach(x=>box.append(h('button',{class:'entry',onclick:()=>taskSheet(x.t)},h('div',{class:'row'},h('span',{class:'pill s-done',text:'Completed'}),h('span',{class:'txt',style:'margin:0',text:x.t.task})))));
+      card.append(box);
+    });
+    v.append(card);
+  });
+}
+function viewDone(v){
+  const all=S.tasks.filter(t=>t.status==='Done');
+  v.append(h('div',{class:'org-root'},h('span',{class:'av',text:initials(MANAGER)}),
+    h('div',null,h('b',{text:MANAGER}),h('div',{class:'due',text:'Manager · '+all.length+' tasks completed by the team'}))));
+  const tree=h('div',{class:'org-tree'});
+  TEAM.forEach(n=>{
+    const dn=all.filter(t=>t.owner===n).sort((a,b)=>String(b.updated||'').localeCompare(String(a.updated||'')));
+    const act=personTasks(n).filter(t=>t.status==='In progress').length;
+    tree.append(h('div',{class:'org-branch'},
+      h('div',{class:'person',style:'cursor:default'},h('span',{class:'av',text:initials(n)}),
+        h('span',{class:'grow'},h('b',{text:n}),h('small',{text:dn.length+' done · '+act+' in progress'})),
+        h('span',{class:'pill s-done',text:dn.length})),
+      dn.length?h('div',{class:'list',style:'margin:8px 0 0 12px'},dn.map(t=>taskCard(t,false))):h('div',{class:'due',style:'margin:6px 0 0 14px',text:'Nothing completed yet.'})));
+  });
+  v.append(tree);
+}
+function viewTeam(v){
+  if(S.detail){
+    v.append(h('button',{class:'back',onclick:()=>{S.detail=null;render()}},icon(ICONS.back),'Team'));
+    viewTasks(v,S.detail);return;
+  }
+  v.append(h('h1',{text:'Team'}),h('div',{class:'due',text:'Everyone\'s tasks in one place. Tap a person to see their list.'}),
+    h('div',{class:'chips',role:'group','aria-label':'Team view'},[['overview','Overview'],['done','Completed tasks']].map(([k,l])=>h('button',{class:'chip','aria-pressed':String(S.tm===k),onclick:()=>{S.tm=k;render()}},l))));
+  if(S.tm==='done'){viewDone(v);return}
+  const attention=sortTasks(S.tasks.filter(t=>!isClosed(t)&&(isLate(t)||t.status==='Blocked'))).slice(0,8);
+  v.append(h('div',{class:'group'},h('span',{class:'lbl',text:'Needs attention'}),
+    attention.length?h('div',{class:'feed'},attention.map(t=>h('button',{class:'item',style:'text-align:left;width:100%',onclick:()=>taskSheet(t)},
+      h('div',{class:'row spread'},h('b',{text:t.owner}),isLate(t)?h('span',{class:'pill s-block',text:'Overdue'}):statusPill(t.status)),
+      h('span',{text:t.task}),
+      t.status==='Blocked'&&t.blocker?h('span',{style:'color:var(--red)',text:'Blocked by: '+t.blocker}):null,t.milestone?h('span',{style:'color:var(--muted)',text:'Latest: '+t.milestone}):null))):
+    h('div',{class:'due',text:S.loaded.tasks?'Nothing overdue or blocked.':'Loading...'})));
+  v.append(h('div',{class:'caps',style:'margin-top:22px',text:'People'}),
+    h('div',{class:'list'},TEAM.map(n=>{
+      const l=personTasks(n),open=l.filter(t=>!isClosed(t)).length,late=l.filter(isLate).length;
+      const cnt=ty=>l.filter(t=>t.type===ty).length,tot=l.length||1;
+      return h('button',{class:'person',onclick:()=>{S.detail=n;S.tfilter='All';render()}},
+        h('span',{class:'av',text:initials(n)}),
+        h('span',{class:'grow'},h('b',{text:n}),h('small',{text:open+' open'+(late?' · '+late+' overdue':'')+' · '+l.length+' total'}),
+          h('div',{class:'bar'},['Course Preparation','Workflow','Sustainability Task'].map(ty=>h('i',{style:'width:'+(cnt(ty)/tot*100)+'%;background:var(--t-'+TCLS[ty]+')'})))),
+        late?h('span',{class:'pill s-block',text:late+' late'}):null);
+    })));
+  const recent=S.tasks.filter(t=>t.updated).sort((a,b)=>String(b.updated).localeCompare(String(a.updated))).slice(0,5);
+  if(recent.length)v.append(h('div',{class:'group'},h('span',{class:'lbl',text:'Latest updates'}),
+    h('div',{class:'feed'},recent.map(t=>h('div',{class:'item'},h('b',{text:t.owner+' · '+t.task}),h('span',{text:t.milestone||t.notes||'Updated'}),h('small',{text:fmt(String(t.updated).slice(0,10))}))))));
+}
+function viewWorkflows(v){
+  const total=S.wfs.length,hrs=S.wfs.reduce((a,w)=>a+(wfHours(w)||0),0);
+  v.append(h('h1',{text:'Workflow library'}),
+    h('div',{class:'stats'},
+      h('div',{class:'stat'},h('span',{class:'lbl',text:'Workflows'}),h('b',{text:total})),
+      h('div',{class:'stat'},h('span',{class:'lbl',text:'In progress'}),h('b',{text:S.wfs.filter(w=>w.status==='In progress').length})),
+      h('div',{class:'stat'},h('span',{class:'lbl',text:'Hours / mo'}),h('b',{text:Math.round(hrs)}))));
+  const search=h('input',{class:'search',type:'search',id:'q',placeholder:'Search workflow or developer',value:S.q,'aria-label':'Search workflows'});
+  const cntW=f=>S.wfs.filter(f).length;
+  const views=[['All','All',()=>true],['In progress','In progress',w=>w.status==='In progress'],['New ideas','New ideas (unassigned)',isIdea]];
+  const vchips=h('div',{class:'chips',style:'margin-top:12px',role:'group','aria-label':'Show'},views.map(([k,l,f])=>h('button',{class:'chip','aria-pressed':String(S.wf===k),onclick:()=>{S.wf=k;render()}},l+' · '+cntW(f))));
+  const chips=h('div',{class:'chips',style:'margin-top:4px',role:'group','aria-label':'Filter by department'},['All',...DEPTS].map(x=>h('button',{class:'chip','aria-pressed':String(S.dept===x),onclick:()=>{S.dept=x;render()}},x)));
+  const box=h('div',{id:'wlist'});
+  search.addEventListener('input',()=>{S.q=search.value;paint()});
+  v.append(search,vchips,chips,box);
+  function paint(){
+    const q=S.q.trim().toLowerCase();
+    const vf=S.wf==='In progress'?(w=>w.status==='In progress'):S.wf==='New ideas'?isIdea:(()=>true);
+    let l=S.wfs.filter(w=>vf(w)&&(S.dept==='All'||w.dept===S.dept)&&(!q||(w.name+' '+w.dev).toLowerCase().includes(q)));
+    box.replaceChildren();
+    if(!l.length){box.append(h('div',{class:'empty',text:S.loaded.wfs?'No workflows match.':'Loading workflows...'}));return}
+    DEPTS.forEach(d=>{
+      const g=l.filter(w=>w.dept===d).sort((a,b)=>(a.order||0)-(b.order||0));
+      if(!g.length)return;
+      box.append(h('div',{class:'dept-h'},h('span',{class:'caps',text:d}),h('span',{text:g.length})),
+        h('div',{class:'list',style:'margin-top:0'},g.map(w=>{const hr=wfHours(w);
+          return h('button',{class:'card t-flow st-'+(WCLS[w.status]||'cust'),onclick:()=>wfSheet(w)},
+            h('div',{class:'row spread'},h('span',{class:'pill s-'+(WCLS[w.status]||'cust'),text:w.status}),
+              w.benefit?h('span',{class:'due',text:'Benefits: '+w.benefit}):null),
+            h('h3',{text:w.name,style:'margin-top:8px'}),
+            h('div',{class:'row spread'},h('span',{class:'due',style:unassigned(w)?'color:#8A5A00;font-weight:600':null,text:unassigned(w)?'Unassigned · '+(w.dev&&w.dev!=='R&D Unit'?w.dev:'new idea'):w.dev}),h('span',{class:'due',text:hr===null?'ROI not measured':hr+' h / month'})),
+            w.notes?h('p',null,h('small',{text:'Notes / next step'}),w.notes):null)})));
+    });
+  }
+  paint();
+}
+
+/* ---------- shell ---------- */
+function render(){
+  const v=document.getElementById('view'),top=v.scrollTop;
+  const bell=document.getElementById('bellBtn'),bn=document.getElementById('bellN');
+  bell.hidden=!isManager();
+  const unseen=S.activity.filter(a=>a.actor!==MANAGER&&a.ts>S.seen).length;
+  bn.hidden=!unseen;bn.textContent=unseen>99?'99+':unseen;
+  document.getElementById('whoName').textContent=S.who||'Sign in';
+  document.getElementById('whoAv').textContent=S.who?initials(S.who):'?';
+  const tabs=isManager()||!S.who?[['team','Team',ICONS.team],['today','Today',ICONS.today],['progress','Progress',ICONS.progress],['wf','Workflows',ICONS.flow]]:[['today','Today',ICONS.today],['progress','Progress',ICONS.progress],['tasks','My tasks',ICONS.tasks],['team','Team',ICONS.team],['wf','Workflows',ICONS.flow]];
+  if(!tabs.some(t=>t[0]===S.tab))S.tab=tabs[0][0];
+  const nav=document.getElementById('tabs');nav.replaceChildren(...tabs.map(([k,l,ic])=>h('button',{class:'tab','aria-current':S.tab===k?'page':null,onclick:()=>{S.tab=k;S.detail=null;render();document.getElementById('view').scrollTop=0}},icon(ic),l)));
+  v.replaceChildren();
+  if(S.connected===false)v.append(h('div',{class:'note',text:'Cannot reach the shared data right now, so changes will not be saved. Check your internet connection.'}));
+  if(S.tab==='tasks'&&S.who&&!isManager())viewTasks(v,S.who);
+  else if(S.tab==='today')viewToday(v);
+  else if(S.tab==='progress')viewProgress(v);
+  else if(S.tab==='team')viewTeam(v);
+  else viewWorkflows(v);
+  v.scrollTop=top;
+  // add button
+  const slot=document.getElementById('fabSlot');slot.replaceChildren();
+  const showTask=(S.tab==='tasks'&&S.who&&!isManager())||(S.tab==='today'&&S.who)||(S.tab==='team'&&S.who&&(canAll()||S.detail===S.who));
+  if(showTask)slot.append(h('button',{class:'fab',onclick:()=>taskSheet(null)},icon(ICONS.plus),'Add task'));
+  else if(S.tab==='progress'&&S.who)slot.append(h('button',{class:'fab',onclick:()=>logSheet(null)},icon(ICONS.plus),'Log progress'));
+  else if(S.tab==='wf')slot.append(h('button',{class:'fab',onclick:()=>wfSheet(null)},icon(ICONS.plus),'Add workflow'));
+}
+document.getElementById('whoBtn').addEventListener('click',()=>{if(S.who)accountSheet()});
+document.getElementById('gearBtn').addEventListener('click',listSheet);
+document.getElementById('bellBtn').addEventListener('click',openActivity);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+render();
+boot();
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+</script>
+</body>
+</html>
