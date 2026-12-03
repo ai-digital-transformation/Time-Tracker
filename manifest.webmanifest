@@ -1,6 +1,6 @@
 {
-  "name": "Pinnacle R&D Time Tracker",
-  "short_name": "R&D Tracker",
+  "name": "AI & Digital Transformation Time Tracker",
+  "short_name": "AI & DT Tracker",
   "description": "Daily tasks, progress and workflow library for the AI & Digital Transformation team.",
   "start_url": "./",
   "scope": "./",
