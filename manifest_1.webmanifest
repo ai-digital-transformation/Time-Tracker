@@ -1,0 +1,16 @@
+{
+  "name": "AI & Digital Transformation Time Tracker",
+  "short_name": "AI & DT Tracker",
+  "description": "Daily tasks, progress and workflow library for the AI & Digital Transformation team.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#9A7B3A",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
